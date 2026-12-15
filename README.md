@@ -112,6 +112,19 @@ One taken after `post_player_turn` is tagged `after_player_turn`.
   in Match and Keep, the face-down cards by position and the last card
   flipped (`last_flip`).
 
+### Random number generator counters
+
+Beside `game_state`, every in-game reply carries `rng`: the call counter of
+each of the dungeon's thirteen generators, by the game's field name
+(`cardRng`, `cardRandomRng`, `monsterRng`, `shuffleRng`, `miscRng`, and the
+rest). A generator's state is its seed and this counter, so the counters
+recorded with a run let a replay put a generator back where the recording had
+it. That matters because some draws depend on frame timing and not on the
+seed: a discovery (Attack, Skill, Power and Colorless Potions, Discovery)
+rolls `cardRandomRng` on every frame its choice is open, and the transform
+grid rolls `cardRng` every 0.1 s of its confirm view. The counters are
+outside `game_state`, which is unchanged.
+
 ### Telling when the game is ready
 
 A state is published as ready only once it has settled. The mod holds it while:

@@ -49,6 +49,7 @@ public class GameStateConverter {
      * - "ready_for_command" (boolean): Denotes whether the game state is stable and ready to receive a command
      * - "in_game" (boolean): True if in the main menu, False if the player is in the dungeon
      * - "game_state" (object): Present if in_game=True, contains the game state object returned by getGameState()
+     * - "rng" (object): Present if in_game=True, the call counter of each dungeon random number generator
      * @return A string containing the JSON representation of CommunicationMod's status
      */
     public static String getCommunicationState() {
@@ -59,9 +60,47 @@ public class GameStateConverter {
         response.put("in_game", isInGame);
         if(isInGame) {
             response.put("game_state", getGameState());
+            response.put("rng", getRngCounters());
         }
         Gson gson = new Gson();
         return gson.toJson(response);
+    }
+
+    /**
+     * The call counter of each of the dungeon's random number generators, by field name.
+     *
+     * A generator's state is its seed and this counter (the game saves and restores the persistent ones
+     * this way, and reseeds the per-floor ones with seed + floor number on every floor), so the counters
+     * recorded with a run let a replay set a generator back to where the recording had it. Some draws depend
+     * on frame timing and not on the seed: DiscoveryAction rolls cardRandomRng on every frame its choice is
+     * open, and the transform grid rolls cardRng every 0.1 s of its confirm view. Nothing else recorded how
+     * many there were.
+     *
+     * Sent beside "game_state" and not inside it: the game state is what a client shows and compares, and
+     * it is unchanged by this.
+     */
+    private static HashMap<String, Object> getRngCounters() {
+        HashMap<String, Object> counters = new HashMap<>();
+        putCounter(counters, "monsterRng", AbstractDungeon.monsterRng);
+        putCounter(counters, "mapRng", AbstractDungeon.mapRng);
+        putCounter(counters, "eventRng", AbstractDungeon.eventRng);
+        putCounter(counters, "merchantRng", AbstractDungeon.merchantRng);
+        putCounter(counters, "cardRng", AbstractDungeon.cardRng);
+        putCounter(counters, "treasureRng", AbstractDungeon.treasureRng);
+        putCounter(counters, "relicRng", AbstractDungeon.relicRng);
+        putCounter(counters, "potionRng", AbstractDungeon.potionRng);
+        putCounter(counters, "monsterHpRng", AbstractDungeon.monsterHpRng);
+        putCounter(counters, "aiRng", AbstractDungeon.aiRng);
+        putCounter(counters, "shuffleRng", AbstractDungeon.shuffleRng);
+        putCounter(counters, "cardRandomRng", AbstractDungeon.cardRandomRng);
+        putCounter(counters, "miscRng", AbstractDungeon.miscRng);
+        return counters;
+    }
+
+    private static void putCounter(HashMap<String, Object> counters, String name, com.megacrit.cardcrawl.random.Random rng) {
+        if (rng != null) {
+            counters.put(name, rng.counter);
+        }
     }
 
 
