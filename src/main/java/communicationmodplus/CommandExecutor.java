@@ -393,6 +393,18 @@ public class CommandExecutor {
             throw new InvalidCommandException("The choice command is not implemented on this screen.");
         }
         int choice_index = getValidChoiceIndex(tokens, validChoices);
+        // A campfire's options stay listed until the room completes, when the
+        // chosen option's animation ends, and useOption() runs whichever it
+        // is given: a second choose sent in that window rested twice, or
+        // rested and smithed, at one campfire (on a starved game the window
+        // is minutes long). The game sets somethingSelected when an option is
+        // used and clears it (CampfireUI.reopen) when a Smith or Toke card
+        // grid is cancelled, so a campfire left that way can still be used.
+        if (ChoiceScreenUtils.getCurrentChoiceType() == ChoiceScreenUtils.ChoiceType.REST
+                && AbstractDungeon.getCurrRoom() instanceof RestRoom
+                && ((RestRoom) AbstractDungeon.getCurrRoom()).campfireUI.somethingSelected) {
+            throw new InvalidCommandException("This campfire has already been used.");
+        }
         ChoiceScreenUtils.executeChoice(choice_index);
     }
 
